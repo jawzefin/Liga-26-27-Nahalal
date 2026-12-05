@@ -27,10 +27,18 @@ export function normalizeApi(api) {
   return [...by].map(([n, games]) => ({ n, games })).sort((a, b) => a.n - b.n);
 }
 
-// API rounds win; fallback fills the rounds the API does not publish yet.
+// API rounds win; fallback fills the rounds the API does not publish yet, and the games of a round the API publishes only in part
+// (the league sometimes lists just a few games of a round, e.g. the rescheduled ones). Fallback games only fill teams the API round leaves free.
 export function mergeRounds(api, fallback) {
-  const have = new Set(api.map(r => r.n));
-  return [...api, ...fallback.filter(r => !have.has(r.n))].sort((a, b) => a.n - b.n);
+  const by = new Map(api.map(r => [r.n, r]));
+  for (const f of fallback) {
+    const r = by.get(f.n);
+    if (!r) { by.set(f.n, f); continue; }
+    const used = new Set(r.games.flatMap(g => [g.home, g.away]));
+    const extra = f.games.filter(g => !used.has(g.home) && !used.has(g.away));
+    if (extra.length) by.set(f.n, { ...r, games: [...r.games, ...extra] });
+  }
+  return [...by.values()].sort((a, b) => a.n - b.n);
 }
 
 // Returns a list of problems (empty = ok).

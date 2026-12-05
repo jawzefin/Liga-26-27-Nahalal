@@ -31,6 +31,13 @@ test("mergeRounds: API wins, fallback fills the rest", () => {
   assert.equal(m[0].games[0].home, "A");
 });
 
+test("mergeRounds: a partly published API round is completed from the fallback", () => {
+  const api = [{ n: 6, games: [g("A", "B", "2026-12-07")] }];
+  const fb = [{ n: 6, games: [g("A", "B", "2026-12-05"), g("C", "D", "2026-12-05"), g("B", "C", "2026-12-05")] }];
+  const m = mergeRounds(api, fb)[0].games;
+  assert.deepEqual(m.map(x => x.home + x.away + x.date), ["AB2026-12-07", "CD2026-12-05"]); // API game kept, B-C skipped (B already plays)
+});
+
 test("validate catches unknown ids, wrong game count, double play, bad dates, empty", () => {
   const ids = Object.keys(T);
   assert.deepEqual(validate([{ n: 1, games: [g("A", "B", "2026-10-17"), g("C", "D", "2026-10-17")] }], ids), []);
